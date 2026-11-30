@@ -324,5 +324,25 @@ When releasing impactful features (such as map POI overlays, precision zoom taps
   - **Zero First-Launch Conflict**: Onboarding and upgrade dialogs never collide.
 * **Trade-off**: Requires maintaining `WhatsNewRegistry` entries alongside `CHANGELOG.md` when cutting major/minor releases.
 
+---
+
+## ADR 016: Owner-Scoped Drive Folder Discovery & Non-Destructive Invite Fallback
+
+### Context
+PalateLog uses the `drive.file` and `drive.readonly` OAuth scopes to stay compliant with Google Play's OAuth verification rules without requesting the restricted full `drive` scope. Under `drive.file`, Google Drive returns HTTP `403 appNotAuthorizedToChild` if the app attempts `POST /drive/v3/files/{folderId}/permissions` on a folder that was created manually in Google Drive, owned by another account, or created under a different OAuth client/signing key. Previously, `SyncRepository.inviteFamilyMember` caught `appNotAuthorizedToChild` and silently created a brand-new `PalateLog_Family` folder, switching `target_folder_id` away from the user's existing sync folder and data.
+
+### Options Considered
+* **Option A: Request full `https://www.googleapis.com/auth/drive` scope**: Allows editing permissions on any folder, but is classified as a restricted scope requiring annual CASA security assessment for Google Play Store approval.
+* **Option B: Silent `createNewFamilyFolder()` fallback**: Leaves the user with duplicate `PalateLog_Family` folders and strands existing data/photos in the original folder.
+* **Option C: Owner-Scoped Query + Non-Destructive Share Fallback Dialog (Selected)**:
+  - Restrict `GoogleDriveSyncClient.getOrCreateFamilyFolder()` with `'me' in owners` so Mode B discovery never picks up another user's shared folder.
+  - Surface `FolderShareNotAuthorizedException` to the UI instead of silently creating a new folder.
+  - Present a **Share Folder in Google Drive** dialog offering **Open in Google Drive** (copying pending emails to clipboard for 1-tap manual sharing on the existing folder) or an explicit **Create New Folder & Re-sync** action that creates a new app-managed folder and uploads local shared records and photos.
+
+### Decision & Trade-offs
+* **Benefits**: Preserves existing family folders and data, avoids restricted OAuth scopes, and gives users full transparency and control.
+* **Trade-off**: When a folder was created outside the current OAuth client, the user taps once to add the invitee in Google Drive's Share sheet (or explicitly opts into creating a fresh app-managed folder).
+
+
 
 

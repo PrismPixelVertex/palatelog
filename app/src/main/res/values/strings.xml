@@ -250,6 +250,7 @@
     <string name="help_sync_mode_b_badge">👥 Multi-User</string>
     <string name="help_sync_mode_b_desc">• Each family member signs in with their personal Gmail account.\n• Step 1 (Host): One person creates the permanent family sync folder.\n• Step 2 (Invite): Host enters member emails inside PalateLog. PalateLog automatically grants write permissions via Google Drive API.\n• Step 3 (Connect): Host shares a static QR code or WhatsApp link (palatelog://sync?folderId=…). Family members scan or tap to connect!</string>
     <string name="help_sync_whatsapp_tip">Permission Pending Safety Net: If a family member scans the QR code before the host adds their email, PalateLog catches the error and offers a 1-tap \'Ask Host via WhatsApp\' button with a prefilled message.</string>
+    <string name="help_sync_drive_share_tip">Existing Folder Sharing Protection: If your PalateLog_Family folder was created manually, by another account, or by an earlier build, Google Drive restricts in-app permission edits. Instead of creating a duplicate folder, PalateLog lets you tap \'Open in Google Drive\' (email copied to clipboard) to share the existing folder directly, or explicitly choose \'Create New Folder &amp; Re-sync\'.</string>
 
     <!-- Help Content: Quick Log -->
     <string name="help_quick_log_intro">Have you ever stopped at a highway tea stall, had terrible watery tea or dirty restrooms, and then stopped there again 6 months later because you forgot? The Quick Log is built to eliminate that.</string>
@@ -403,6 +404,14 @@
     <string name="settings_permission_pending_whatsapp_msg">Hi! I\'m trying to join our family\'s PalateLog sync. Could you please add my email (%1$s) in your PalateLog app under Settings &gt; Invite Email?</string>
     <string name="settings_permission_pending_ask_host_chooser">Ask Host</string>
     <string name="settings_permission_pending_ask_whatsapp">Ask Host via WhatsApp</string>
+    <string name="settings_folder_share_auth_title">Share Folder in Google Drive</string>
+    <string name="settings_folder_share_auth_desc">Google Drive restricts automatic sharing because your current family folder (%1$s) was not created by this app build (e.g., created manually, by another account, or a different build).\n\nTo keep your existing folder and data without creating a duplicate, open it in Google Drive and add:\n%2$s</string>
+    <string name="settings_folder_share_auth_open_drive">Open in Google Drive</string>
+    <string name="settings_folder_share_auth_create_new">Create New Folder &amp; Re-sync</string>
+    <string name="settings_folder_share_auth_email_copied">Email(s) copied! Add them in Google Drive Share settings.</string>
+    <string name="settings_folder_share_auth_open_error">Could not open Google Drive. Share folder %1$s manually in Drive.</string>
+    <string name="settings_new_folder_created_toast">Created new family folder and synced data!</string>
+    <string name="settings_new_folder_created_invited_toast">Created new family folder, invited %1$d member(s), and synced data!</string>
 
     <!-- Additional Quick Capture Strings -->
     <string name="quick_capture_logged_toast">Logged in 3 seconds! 🎯</string>
