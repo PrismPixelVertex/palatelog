@@ -767,6 +767,30 @@ private fun SyncTopicContent() {
                 )
             }
         }
+
+        // Existing Folder Sharing Protection Tip Box
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Dimens.RadiusSmall))
+                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f))
+                .padding(Dimens.SpacingMedium)
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(
+                    imageVector = Icons.Default.Lightbulb,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(Dimens.IconSizeSmall).padding(top = Dimens.SpacingXXSmall)
+                )
+                Spacer(modifier = Modifier.width(Dimens.SpacingMedium))
+                Text(
+                    text = stringResource(R.string.help_sync_drive_share_tip),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+        }
     }
 }
 

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Restricted `GoogleDriveSyncClient.getOrCreateFamilyFolder` search queries with `'me' in owners` so Mode B discovery never latches onto a shared folder owned by another Google account.
   - Added typed `FolderShareNotAuthorizedException` handling and a dedicated **Share Folder in Google Drive** dialog in `SettingsScreen` offering 1-tap **"Open in Google Drive"** (copying pending invite emails to the clipboard so you can share the existing folder without duplicating it) or an explicit **"Create New Folder & Re-sync"** option that migrates local shared records and photos.
   - Added unit tests in `GoogleDriveSyncClientTest` covering folder ownership query construction and Drive 403 authorization error detection.
+  - Updated the in-app Help Guide (`HelpGuideScreen`) and technical documentation (`doc/architecture_and_design.md`, `doc/decisions_and_tradeoffs.md` ADR 016) covering owner-scoped folder discovery and non-destructive Drive share fallback.
 
 ### Fixed (CI & Gradle Build Configuration)
 - **Gradle Plugin Resolution & CodeQL CI Resiliency (`settings.gradle.kts`, `.github/workflows/codeql.yml`)**:
