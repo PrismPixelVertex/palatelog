@@ -69,8 +69,8 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         applicationId = "com.prismpixelvertex.palatelog"
         minSdk = 26
         targetSdk = 37
-        versionCode = 44
-        versionName = "1.2.35"
+        versionCode = 45
+        versionName = "1.2.36"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
