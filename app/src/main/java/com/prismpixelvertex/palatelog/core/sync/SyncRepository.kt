@@ -130,7 +130,10 @@ class SyncRepository @Inject constructor(
     }
 
     /**
-     * Grants permission to an invited family member via Google Drive API.
+     * Grants permission to an invited family member via Google Drive API on the current sync folder.
+     * Throws [FolderShareNotAuthorizedException] if Drive rejects modifying permissions on the folder
+     * (e.g., folder was created manually, by another account, or by a different app signing/OAuth client)
+     * instead of silently creating a duplicate folder.
      */
     suspend fun inviteFamilyMember(email: String): Boolean = withContext(Dispatchers.IO) {
         val accountEmail = getGoogleAccountEmail() ?: throw IllegalStateException("Not connected to Google Account.")
@@ -141,17 +144,29 @@ class SyncRepository @Inject constructor(
             setTargetFolderId(folderId)
         }
 
-        try {
-            googleDriveSyncClient.grantFolderPermission(accessToken, folderId, email)
-        } catch (e: Exception) {
-            if (e.message?.contains("appNotAuthorizedToChild") == true) {
-                folderId = googleDriveSyncClient.createNewFamilyFolder(accessToken)
-                setTargetFolderId(folderId)
-                googleDriveSyncClient.grantFolderPermission(accessToken, folderId, email)
-            } else {
-                throw e
-            }
+        googleDriveSyncClient.grantFolderPermission(accessToken, folderId, email)
+    }
+
+    /**
+     * Explicitly creates a new app-managed family folder, grants permissions to any pending
+     * invite emails, and executes a full sync to upload local shared data & photos.
+     */
+    suspend fun createNewFamilyFolderAndResync(
+        emailsToInvite: List<String> = emptyList()
+    ): Pair<String, Int> = withContext(Dispatchers.IO) {
+        val accountEmail = getGoogleAccountEmail() ?: throw IllegalStateException("Not connected to Google Account.")
+        val accessToken = googleDriveSyncClient.getAccessToken(accountEmail)
+        val newFolderId = googleDriveSyncClient.createNewFamilyFolder(accessToken)
+        setTargetFolderId(newFolderId)
+
+        var grantedCount = 0
+        for (email in emailsToInvite) {
+            googleDriveSyncClient.grantFolderPermission(accessToken, newFolderId, email)
+            grantedCount++
         }
+
+        performGoogleDriveSync(forceFullExport = true)
+        Pair(newFolderId, grantedCount)
     }
 
     /**
@@ -160,7 +175,11 @@ class SyncRepository @Inject constructor(
     suspend fun listInvitedMembers(): List<DrivePermissionItem> = withContext(Dispatchers.IO) {
         val accountEmail = getGoogleAccountEmail() ?: return@withContext emptyList()
         val accessToken = googleDriveSyncClient.getAccessToken(accountEmail)
-        val folderId = getTargetFolderId() ?: googleDriveSyncClient.getOrCreateFamilyFolder(accessToken)
+        var folderId = getTargetFolderId()
+        if (folderId.isNullOrBlank()) {
+            folderId = googleDriveSyncClient.getOrCreateFamilyFolder(accessToken)
+            setTargetFolderId(folderId)
+        }
         googleDriveSyncClient.listFolderPermissions(accessToken, folderId)
     }
 

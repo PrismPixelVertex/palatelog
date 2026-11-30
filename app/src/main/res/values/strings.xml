@@ -403,6 +403,14 @@
     <string name="settings_permission_pending_whatsapp_msg">Hi! I\'m trying to join our family\'s PalateLog sync. Could you please add my email (%1$s) in your PalateLog app under Settings &gt; Invite Email?</string>
     <string name="settings_permission_pending_ask_host_chooser">Ask Host</string>
     <string name="settings_permission_pending_ask_whatsapp">Ask Host via WhatsApp</string>
+    <string name="settings_folder_share_auth_title">Share Folder in Google Drive</string>
+    <string name="settings_folder_share_auth_desc">Google Drive restricts automatic sharing because your current family folder (%1$s) was not created by this app build (e.g., created manually, by another account, or a different build).\n\nTo keep your existing folder and data without creating a duplicate, open it in Google Drive and add:\n%2$s</string>
+    <string name="settings_folder_share_auth_open_drive">Open in Google Drive</string>
+    <string name="settings_folder_share_auth_create_new">Create New Folder &amp; Re-sync</string>
+    <string name="settings_folder_share_auth_email_copied">Email(s) copied! Add them in Google Drive Share settings.</string>
+    <string name="settings_folder_share_auth_open_error">Could not open Google Drive. Share folder %1$s manually in Drive.</string>
+    <string name="settings_new_folder_created_toast">Created new family folder and synced data!</string>
+    <string name="settings_new_folder_created_invited_toast">Created new family folder, invited %1$d member(s), and synced data!</string>
 
     <!-- Additional Quick Capture Strings -->
     <string name="quick_capture_logged_toast">Logged in 3 seconds! 🎯</string>

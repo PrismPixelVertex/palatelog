@@ -2,6 +2,8 @@ package com.prismpixelvertex.palatelog.feature.settings
 
 import android.accounts.AccountManager
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -129,6 +131,7 @@ fun SettingsScreen(
     var isSyncModeExpanded by remember { mutableStateOf(uiState.targetFolderId.isNullOrBlank()) }
 
     var pendingPermissionDialogEvent by remember { mutableStateOf<SettingsEvent.ShowPermissionPendingDialog?>(null) }
+    var folderShareNotAuthorizedEvent by remember { mutableStateOf<SettingsEvent.ShowFolderShareNotAuthorizedDialog?>(null) }
 
     var pendingConsentEmail by remember { mutableStateOf<String?>(null) }
 
@@ -183,6 +186,9 @@ fun SettingsScreen(
                 }
                 is SettingsEvent.ShowPermissionPendingDialog -> {
                     pendingPermissionDialogEvent = event
+                }
+                is SettingsEvent.ShowFolderShareNotAuthorizedDialog -> {
+                    folderShareNotAuthorizedEvent = event
                 }
                 is SettingsEvent.JsonExported -> {
                     try {
@@ -1301,6 +1307,86 @@ fun SettingsScreen(
             },
             dismissButton = {
                 OutlinedButton(onClick = { pendingPermissionDialogEvent = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    // Folder Share Not Authorized Dialog (prevents silent duplicate folder creation)
+    folderShareNotAuthorizedEvent?.let { event ->
+        val emailsSummary = event.pendingEmails.joinToString(", ")
+        val emailCopiedMsg = stringResource(R.string.settings_folder_share_auth_email_copied)
+        val openDriveErrorMsg = stringResource(R.string.settings_folder_share_auth_open_error, event.folderId)
+        AlertDialog(
+            onDismissRequest = { folderShareNotAuthorizedEvent = null },
+            icon = {
+                Icon(
+                    Icons.Default.Info,
+                    contentDescription = null,
+                    tint = AmberPrimary,
+                    modifier = Modifier.size(32.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = stringResource(R.string.settings_folder_share_auth_title),
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(
+                            R.string.settings_folder_share_auth_desc,
+                            event.folderId,
+                            emailsSummary
+                        ),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val pending = event.pendingEmails
+                            folderShareNotAuthorizedEvent = null
+                            viewModel.createNewFolderAndReinvite(pending)
+                        },
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_folder_share_auth_create_new),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (emailsSummary.isNotBlank()) {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            clipboard?.setPrimaryClip(ClipData.newPlainText("Invited Email", emailsSummary))
+                            Toast.makeText(context, emailCopiedMsg, Toast.LENGTH_LONG).show()
+                        }
+                        val driveIntent = Intent(
+                            Intent.ACTION_VIEW,
+                            "https://drive.google.com/drive/folders/${event.folderId}".toUri()
+                        )
+                        try {
+                            context.startActivity(driveIntent)
+                        } catch (_: Exception) {
+                            Toast.makeText(context, openDriveErrorMsg, Toast.LENGTH_LONG).show()
+                        }
+                        folderShareNotAuthorizedEvent = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary)
+                ) {
+                    Text(stringResource(R.string.settings_folder_share_auth_open_drive))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { folderShareNotAuthorizedEvent = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             }

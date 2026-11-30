@@ -74,6 +74,11 @@ class GoogleAuthException(
     val userRecoverableIntent: android.content.Intent? = null
 ) : Exception(message)
 
+class FolderShareNotAuthorizedException(
+    val folderId: String,
+    message: String
+) : Exception(message)
+
 @Singleton
 class GoogleDriveSyncClient @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -87,6 +92,27 @@ class GoogleDriveSyncClient @Inject constructor(
     companion object {
         const val MAX_PHOTO_SIZE_BYTES = 15L * 1024 * 1024 // 15 MB
         const val MAX_PAYLOAD_SIZE_BYTES = 10L * 1024 * 1024 // 10 MB
+        const val FAMILY_FOLDER_NAME = "PalateLog_Family"
+
+        /**
+         * Builds the Drive query for finding the user's own family sync folder.
+         * Filtering by `'me' in owners` prevents matching shared folders owned by other accounts
+         * (visible via `drive.readonly`), which cannot have permissions modified under `drive.file`.
+         */
+        fun buildFamilyFolderSearchQuery(folderName: String = FAMILY_FOLDER_NAME): String {
+            return "name = '$folderName' and mimeType = 'application/vnd.google-apps.folder' and 'me' in owners and trashed = false"
+        }
+
+        /**
+         * Detects Google Drive API responses indicating this OAuth client is not authorized
+         * to modify permissions on the target folder (e.g., folder created manually or by another build/account).
+         */
+        fun isAppNotAuthorizedError(statusCode: Int, responseBody: String): Boolean {
+            if (statusCode != HttpStatusCode.Forbidden.value) return false
+            return responseBody.contains("appNotAuthorizedToChild", ignoreCase = true) ||
+                responseBody.contains("appNotAuthorizedToFile", ignoreCase = true) ||
+                responseBody.contains("insufficientFilePermissions", ignoreCase = true)
+        }
     }
 
     /**
@@ -113,12 +139,11 @@ class GoogleDriveSyncClient @Inject constructor(
     }
 
     /**
-     * Locates or creates the 'PalateLog_Family' folder in Google Drive.
+     * Locates or creates the 'PalateLog_Family' folder owned by the signed-in user in Google Drive.
      */
     suspend fun getOrCreateFamilyFolder(accessToken: String): String = withContext(Dispatchers.IO) {
-        val folderName = "PalateLog_Family"
-        // 1. Search for existing folder
-        val query = "name = '$folderName' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+        // 1. Search for existing folder owned by the authenticated user
+        val query = buildFamilyFolderSearchQuery()
 
         val response = httpClient.get("https://www.googleapis.com/drive/v3/files") {
             header(HttpHeaders.Authorization, "Bearer $accessToken")
@@ -563,6 +588,16 @@ class GoogleDriveSyncClient @Inject constructor(
         android.util.Log.d("PalateLog_Sync", "grantFolderPermission response code: ${response.status.value}, body: $responseBody")
 
         if (!response.status.isSuccess() && response.status != HttpStatusCode.Conflict) { // 409 Conflict = already granted
+            if (isAppNotAuthorizedError(response.status.value, responseBody)) {
+                android.util.Log.w(
+                    "PalateLog_Sync",
+                    "grantFolderPermission not authorized for folderId=$folderId: HTTP ${response.status.value} - $responseBody"
+                )
+                throw FolderShareNotAuthorizedException(
+                    folderId = folderId,
+                    message = "App not authorized to modify permissions on folder $folderId"
+                )
+            }
             android.util.Log.e("PalateLog_Sync", "grantFolderPermission failed: HTTP ${response.status.value} - $responseBody")
             throw IOException("HTTP ${response.status.value} - $responseBody")
         }

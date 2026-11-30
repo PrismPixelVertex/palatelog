@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (Google Drive Family Sync Invites)
+- **Prevent Silent Duplicate Folder Creation on `Invite Email` (`GoogleDriveSyncClient`, `SyncRepository`, `SettingsViewModel`, `SettingsScreen`)**:
+  - Removed the silent fallback in `SyncRepository.inviteFamilyMember` that automatically created a brand-new empty `PalateLog_Family` folder and overwrote `target_folder_id` when Google Drive rejected `POST /permissions` with HTTP 403 `appNotAuthorizedToChild`.
+  - Restricted `GoogleDriveSyncClient.getOrCreateFamilyFolder` search queries with `'me' in owners` so Mode B discovery never latches onto a shared folder owned by another Google account.
+  - Added typed `FolderShareNotAuthorizedException` handling and a dedicated **Share Folder in Google Drive** dialog in `SettingsScreen` offering 1-tap **"Open in Google Drive"** (copying pending invite emails to the clipboard so you can share the existing folder without duplicating it) or an explicit **"Create New Folder & Re-sync"** option that migrates local shared records and photos.
+  - Added unit tests in `GoogleDriveSyncClientTest` covering folder ownership query construction and Drive 403 authorization error detection.
+
 ### Fixed (CI & Gradle Build Configuration)
 - **Gradle Plugin Resolution & CodeQL CI Resiliency (`settings.gradle.kts`, `.github/workflows/codeql.yml`)**:
   - Upgraded `org.gradle.toolchains.foojay-resolver-convention` from `0.10.0` to `1.0.0` for Gradle 9.x compatibility.

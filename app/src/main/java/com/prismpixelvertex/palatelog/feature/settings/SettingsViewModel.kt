@@ -11,6 +11,7 @@ import com.prismpixelvertex.palatelog.core.database.FamilyMemberDao
 import com.prismpixelvertex.palatelog.core.database.FamilyMemberEntity
 import com.prismpixelvertex.palatelog.core.model.FamilyMember
 import com.prismpixelvertex.palatelog.core.sync.DrivePermissionItem
+import com.prismpixelvertex.palatelog.core.sync.FolderShareNotAuthorizedException
 import com.prismpixelvertex.palatelog.core.sync.GoogleAuthException
 import com.prismpixelvertex.palatelog.core.sync.SyncRepository
 import com.prismpixelvertex.palatelog.core.sync.SyncStatus
@@ -50,6 +51,7 @@ sealed interface SettingsEvent {
     data class ShowToast(val message: String) : SettingsEvent
     data class LaunchAuthConsent(val intent: Intent, val pendingEmail: String) : SettingsEvent
     data class ShowPermissionPendingDialog(val userEmail: String, val folderId: String) : SettingsEvent
+    data class ShowFolderShareNotAuthorizedDialog(val folderId: String, val pendingEmails: List<String>) : SettingsEvent
 }
 
 private data class PrimarySettingsState(
@@ -107,6 +109,7 @@ class SettingsViewModel @Inject constructor(
         val emails = rawEmails.split(",", ";", "\n", " ")
             .map { it.trim() }
             .filter { it.contains("@") && it.contains(".") }
+            .distinct()
 
         if (emails.isEmpty()) {
             viewModelScope.launch {
@@ -122,6 +125,19 @@ class SettingsViewModel @Inject constructor(
                 try {
                     syncRepository.inviteFamilyMember(email)
                     successCount++
+                } catch (e: FolderShareNotAuthorizedException) {
+                    android.util.Log.w("PalateLog_Sync", "Folder share not authorized for folderId=${e.folderId}", e)
+                    _targetFolderId.value = syncRepository.getTargetFolderId()
+                    _events.emit(SettingsEvent.ShowFolderShareNotAuthorizedDialog(e.folderId, emails))
+                    return@launch
+                } catch (e: GoogleAuthException) {
+                    val accountEmail = syncRepository.getGoogleAccountEmail()
+                    if (e.userRecoverableIntent != null && !accountEmail.isNullOrBlank()) {
+                        _events.emit(SettingsEvent.LaunchAuthConsent(e.userRecoverableIntent, accountEmail))
+                    } else {
+                        _events.emit(SettingsEvent.ShowToast("Google Auth error: ${e.message}"))
+                    }
+                    return@launch
                 } catch (e: Exception) {
                     android.util.Log.e("PalateLog_Sync", "Failed to invite $email", e)
                     lastErrorMessage = e.localizedMessage ?: e.message ?: "Permission failed"
@@ -139,11 +155,40 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun createNewFolderAndReinvite(pendingEmails: List<String>) {
+        viewModelScope.launch {
+            try {
+                val (newFolderId, grantedCount) = syncRepository.createNewFamilyFolderAndResync(pendingEmails)
+                _targetFolderId.value = newFolderId
+                loadInvitedMembers()
+                val msg = if (grantedCount > 0) {
+                    context.getString(R.string.settings_new_folder_created_invited_toast, grantedCount)
+                } else {
+                    context.getString(R.string.settings_new_folder_created_toast)
+                }
+                _events.emit(SettingsEvent.ShowToast(msg))
+            } catch (e: GoogleAuthException) {
+                val accountEmail = syncRepository.getGoogleAccountEmail()
+                if (e.userRecoverableIntent != null && !accountEmail.isNullOrBlank()) {
+                    _events.emit(SettingsEvent.LaunchAuthConsent(e.userRecoverableIntent, accountEmail))
+                } else {
+                    _events.emit(SettingsEvent.ShowToast("Google Auth error: ${e.message}"))
+                }
+            } catch (_: IOException) {
+                _events.emit(SettingsEvent.ShowToast(context.getString(R.string.settings_sync_offline_retry)))
+            } catch (e: Exception) {
+                android.util.Log.e("PalateLog_Sync", "Failed to create new family folder & resync", e)
+                _events.emit(SettingsEvent.ShowToast("Failed to create folder: ${e.localizedMessage}"))
+            }
+        }
+    }
+
     fun loadInvitedMembers() {
         viewModelScope.launch {
             try {
                 val list = syncRepository.listInvitedMembers()
                 _invitedMembers.value = list
+                _targetFolderId.value = syncRepository.getTargetFolderId()
             } catch (_: Exception) {
                 // Ignore failure
             }
